@@ -136,7 +136,7 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
     state.placement = { ...state.initial };
     sync();
   });
-  const done = el('button', { testid: 'done-button', className: 'btn primary', text: '完成，看動畫 ▶', type: 'button' });
+  const done = el('button', { testid: 'done-button', className: 'btn primary', text: '完成，下一步 ▶', type: 'button' });
   done.addEventListener('click', () => cb.onDone(state));
   const change = el('button', { testid: 'change-photo-button', className: 'btn ghost', text: '換一張照片', type: 'button' });
   change.addEventListener('click', () => cb.onChangePhoto());
@@ -147,6 +147,7 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
 
   root.replaceChildren(
     el('main', { className: 'screen adjust' }, [
+      el('p', { className: 'step', text: '步驟 2/3:調整大頭、寫祝福' }),
       el('div', { className: 'stage-wrap' }, [canvas]),
       el('div', { className: 'panel' }, [
         el('h2', { text: '調整大頭' }),
@@ -157,8 +158,9 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
         el('h2', { text: '祝福文字' }),
         el('label', { className: 'field' }, [toInput, toCount]),
         el('label', { className: 'field' }, [msgInput, msgCount]),
-        el('div', { className: 'actions' }, [done, change]),
+        el('div', { className: 'actions' }, [change]),
       ]),
+      el('div', { className: 'bottom-bar' }, [done]),
     ]),
   );
   sync();

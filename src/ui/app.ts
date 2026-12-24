@@ -17,6 +17,12 @@ export interface AppDeps {
   record(o: RecordOptions): Promise<RecordResult>;
   isTypeSupported(type: string): boolean;
   download(blob: Blob, name: string): void;
+  canShare(file: File): boolean;
+  share(file: File): Promise<void>;
+  /** 是否在 LINE 內建瀏覽器 */
+  inLineApp: boolean;
+  /** 用外部瀏覽器開啟本頁的網址 */
+  externalBrowserUrl: string;
 }
 
 export function mountApp(root: HTMLElement, deps: AppDeps): void {
@@ -27,7 +33,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): void {
 
   const showStart = () => {
     stopPreview?.();
-    const view = renderStartScreen(root, async (file) => {
+    const view = renderStartScreen(root, deps.inLineApp ? deps.externalBrowserUrl : null, async (file) => {
       view.setError('');
       view.setStatus('讀取照片中…');
       let photo: HTMLCanvasElement;
@@ -76,7 +82,15 @@ export function mountApp(root: HTMLElement, deps: AppDeps): void {
     stopPreview = renderPreviewScreen(
       root,
       scene,
-      { format: pickMimeType(deps.isTypeSupported), record: deps.record, download: deps.download },
+      {
+        format: pickMimeType(deps.isTypeSupported),
+        record: deps.record,
+        download: deps.download,
+        canShare: deps.canShare,
+        share: deps.share,
+        inLineApp: deps.inLineApp,
+        externalBrowserUrl: deps.externalBrowserUrl,
+      },
       { onBack: showAdjust, onChangePhoto: showStart },
     );
   };

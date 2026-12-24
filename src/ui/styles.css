@@ -11,6 +11,7 @@
   background: radial-gradient(circle at 20% 0%, #2b6a42 0, var(--bg) 55%) fixed, var(--bg);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; }
 h1 { font-size: 2.2rem; margin: 0.3rem 0; }
 h2 { font-size: 1.2rem; margin: 0.8rem 0 0.4rem; color: var(--gold); }
@@ -95,4 +96,31 @@ h2 { font-size: 1.2rem; margin: 0.8rem 0 0.4rem; color: var(--gold); }
 }
 @media (prefers-reduced-motion: reduce) {
   .emoji { animation: none; }
+}
+
+/* ── 步驟標示與底部按鈕列(手機上固定在畫面底部，一定看得到下一步) ── */
+.step { flex-basis: 100%; text-align: center; margin: 0 0 0.25rem; color: var(--gold); font-weight: 700; }
+.bottom-bar { flex-basis: 100%; display: flex; justify-content: center; }
+.bottom-bar .btn { min-width: 240px; }
+.notice a { color: var(--gold); font-weight: 700; }
+
+@media (max-width: 640px) {
+  .adjust, .preview { flex-direction: column; align-items: center; padding-bottom: 6.5rem; }
+  /* 畫布不佔滿螢幕：最多約一半高度，下面的設定與按鈕才看得到 */
+  .stage { height: min(52dvh, 52vh); width: auto; max-width: 92vw; }
+  .panel { width: 100%; }
+  .panel h2 { margin-top: 0.4rem; }
+  .desktop-only { display: none; }
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+    background: rgba(12, 32, 20, 0.92);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .bottom-bar .btn { width: 100%; margin: 0; font-size: 1.15rem; padding: 0.85rem 1rem; }
 }

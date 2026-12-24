@@ -6,7 +6,8 @@ export interface StartView {
   setError(text: string): void;
 }
 
-export function renderStartScreen(root: HTMLElement, onFile: (file: File) => void): StartView {
+/** externalBrowserUrl:在 LINE 內建瀏覽器時傳入，顯示「用瀏覽器開啟」提示 */
+export function renderStartScreen(root: HTMLElement, externalBrowserUrl: string | null, onFile: (file: File) => void): StartView {
   const input = el('input', { testid: 'photo-input', type: 'file', className: 'visually-hidden' });
   input.accept = 'image/*';
   const pick = el('label', { className: 'btn primary big', text: '📷 選擇照片' }, [input]);
@@ -21,6 +22,15 @@ export function renderStartScreen(root: HTMLElement, onFile: (file: File) => voi
   root.replaceChildren(
     el('main', { className: 'screen start' }, [
       el('div', { className: 'card' }, [
+        ...(externalBrowserUrl
+          ? [
+              el('p', { testid: 'line-banner', className: 'notice' }, [
+                '你正在用 LINE 開啟。LINE 內建瀏覽器可能無法儲存影片，建議',
+                Object.assign(el('a', { text: '用瀏覽器開啟' }), { href: externalBrowserUrl }),
+                '。',
+              ]),
+            ]
+          : []),
         el('div', { className: 'emoji', text: '🎅' }),
         el('h1', { text: '聖誕大頭賀卡' }),
         el('p', { className: 'subtitle', text: '上傳一張自拍，把你的臉變成聖誕老公公，做成會動的祝福影片' }),

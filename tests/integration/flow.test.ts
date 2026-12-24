@@ -35,7 +35,7 @@ function selectFile(name = 'me.jpg', type = 'image/jpeg') {
   input.dispatchEvent(new Event('change'));
 }
 
-let deps: AppDeps & { downloads: { blob: Blob; name: string }[]; face: FaceResult | null | 'throw' };
+let deps: AppDeps & { downloads: { blob: Blob; name: string }[]; shared: File[]; face: FaceResult | null | 'throw' };
 
 beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = (() => fakeCtx()) as never;
@@ -63,6 +63,13 @@ beforeEach(() => {
     }),
     isTypeSupported: (t: string) => t.startsWith('video/mp4'),
     download: (blob: Blob, name: string) => d.downloads.push({ blob, name }),
+    shared: [] as File[],
+    canShare: () => false,
+    share: async (file: File) => {
+      d.shared.push(file);
+    },
+    inLineApp: false,
+    externalBrowserUrl: 'https://example.test/?openExternalBrowser=1',
   };
   deps = d as typeof deps;
   mountApp(document.getElementById('app')!, deps);
@@ -73,19 +80,70 @@ describe('做出賀卡並下載(US1)', () => {
     expect($('privacy')?.textContent).toContain('不會上傳');
   });
 
-  it('選照片 → 調整 → 預覽 → 下載影片', async () => {
+  it('選照片 → 調整 → 預覽(自動做好影片)→ 電腦直接下載', async () => {
     selectFile();
     await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
     expect($('face-notice')).toBeNull();
     $('done-button')!.click();
     expect($('preview-canvas')).not.toBeNull();
-    expect($('download-button')?.textContent).toContain('下載影片');
-    $('download-button')!.click();
-    await vi.waitFor(() => expect(deps.downloads.length).toBe(1));
-    expect(deps.downloads[0].name).toBe('聖誕賀卡.mp4');
+    // 進入預覽就自動錄影，做好前按鈕不能按
+    await vi.waitFor(() => expect($<HTMLButtonElement>('save-button')!.disabled).toBe(false));
     expect(deps.record).toHaveBeenCalledOnce();
     expect(vi.mocked(deps.record).mock.calls[0][0].durationMs).toBe(7000);
+    expect($('save-button')?.textContent).toContain('下載影片');
+    expect($('download-button')!.hidden).toBe(true);
+    $('save-button')!.click();
+    expect(deps.downloads[0].name).toBe('聖誕賀卡.mp4');
     expect($('record-status')?.textContent).toContain('已下載');
+  });
+
+  it('手機：用分享選單存到相簿或傳到聊天室(US4)', async () => {
+    deps.canShare = () => true;
+    selectFile();
+    await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
+    $('done-button')!.click();
+    await vi.waitFor(() => expect($<HTMLButtonElement>('save-button')!.disabled).toBe(false));
+    expect($('save-button')?.textContent).toContain('存到相簿');
+    expect($('download-button')!.hidden).toBe(false); // 保留下載當備案
+    $('save-button')!.click();
+    await vi.waitFor(() => expect(deps.shared.length).toBe(1));
+    expect(deps.shared[0].name).toBe('聖誕賀卡.mp4');
+    expect(deps.shared[0].type).toBe('video/mp4');
+  });
+
+  it('分享選單打不開時改成下載；使用者自己關掉則不下載', async () => {
+    deps.canShare = () => true;
+    let mode: 'abort' | 'fail' = 'abort';
+    deps.share = async () => {
+      const e = new Error('x');
+      e.name = mode === 'abort' ? 'AbortError' : 'NotAllowedError';
+      throw e;
+    };
+    selectFile();
+    await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
+    $('done-button')!.click();
+    await vi.waitFor(() => expect($<HTMLButtonElement>('save-button')!.disabled).toBe(false));
+    $('save-button')!.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(deps.downloads.length).toBe(0);
+    mode = 'fail';
+    $('save-button')!.click();
+    await vi.waitFor(() => expect(deps.downloads.length).toBe(1));
+  });
+
+  it('在 LINE 內建瀏覽器：開始與預覽畫面都提示用瀏覽器開啟', async () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    mountApp(document.getElementById('app')!, { ...deps, inLineApp: true });
+    const link = $('line-banner')?.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://example.test/?openExternalBrowser=1');
+    selectFile();
+    await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
+    $('done-button')!.click();
+    expect($('line-tip')).not.toBeNull();
+  });
+
+  it('不在 LINE 時不顯示提示', () => {
+    expect($('line-banner')).toBeNull();
   });
 
   it('瀏覽器不支援錄影：改下載圖片(FR-013)', async () => {
@@ -93,10 +151,11 @@ describe('做出賀卡並下載(US1)', () => {
     selectFile();
     await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
     $('done-button')!.click();
-    expect($('download-button')?.textContent).toContain('下載圖片');
     expect($('format-hint')).not.toBeNull();
-    $('download-button')!.click();
-    await vi.waitFor(() => expect(deps.downloads[0]?.name).toBe('聖誕賀卡.png'));
+    await vi.waitFor(() => expect($<HTMLButtonElement>('save-button')!.disabled).toBe(false));
+    expect($('save-button')?.textContent).toContain('下載圖片');
+    $('save-button')!.click();
+    expect(deps.downloads[0]?.name).toBe('聖誕賀卡.png');
   });
 
   it('非圖片檔：顯示錯誤，留在開始畫面', async () => {

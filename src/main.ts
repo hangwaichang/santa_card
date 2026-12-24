@@ -13,4 +13,15 @@ mountApp(document.getElementById('app')!, {
   record: recordLoop,
   isTypeSupported: (t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t),
   download: downloadBlob,
+  canShare: (file) => typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }),
+  share: (file) => navigator.share({ files: [file], title: '聖誕賀卡' }),
+  inLineApp: /\bLine\//i.test(navigator.userAgent),
+  externalBrowserUrl: withParam(location.href, 'openExternalBrowser', '1'),
 });
+
+/** LINE 內建瀏覽器看到網址帶 openExternalBrowser=1 時，會改用手機預設瀏覽器開啟 */
+function withParam(href: string, key: string, value: string): string {
+  const u = new URL(href);
+  u.searchParams.set(key, value);
+  return u.toString();
+}
