@@ -1,5 +1,5 @@
 // 畫面 2:調整頭的位置(拖曳 / 雙指 / 滑桿)與祝福文字(US2、US3)
-import { ROTATION_MAX, ZOOM_MAX, ZOOM_MIN, drag, setRotation, setZoom, type Placement } from '../domain/geometry';
+import { drag, setRotation, setZoom, type Placement } from '../domain/geometry';
 import { MAX_MESSAGE, MAX_TO, cardText, limit } from '../domain/text';
 import { CANVAS_H, CANVAS_W, frameState } from '../domain/timeline';
 import { el } from './dom';
@@ -25,15 +25,6 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
   canvas.height = CANVAS_H;
   const ctx = canvas.getContext('2d');
 
-  const zoom = el('input', { testid: 'zoom-slider', type: 'range' });
-  zoom.min = String(ZOOM_MIN);
-  zoom.max = String(ZOOM_MAX);
-  zoom.step = '0.01';
-  const deg = Math.round((ROTATION_MAX * 180) / Math.PI);
-  const rotate = el('input', { testid: 'rotate-slider', type: 'range' });
-  rotate.min = String(-deg);
-  rotate.max = String(deg);
-  rotate.step = '1';
 
   const toInput = el('input', { testid: 'to-input', type: 'text', className: 'text-input' });
   toInput.placeholder = '收件人(可留白)';
@@ -59,21 +50,14 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
     else run();
   };
   const sync = () => {
-    zoom.value = String(state.placement.zoom);
-    rotate.value = String(Math.round((state.placement.rotation * 180) / Math.PI));
+    // 給測試與除錯用：目前的縮放與旋轉
+    canvas.dataset.zoom = state.placement.zoom.toFixed(3);
+    canvas.dataset.rotation = state.placement.rotation.toFixed(3);
     toCount.textContent = `${Array.from(state.to).length}/${MAX_TO}`;
     msgCount.textContent = `${Array.from(state.message).length}/${MAX_MESSAGE}`;
     draw();
   };
 
-  zoom.addEventListener('input', () => {
-    state.placement = setZoom(state.placement, Number(zoom.value));
-    sync();
-  });
-  rotate.addEventListener('input', () => {
-    state.placement = setRotation(state.placement, (Number(rotate.value) * Math.PI) / 180);
-    sync();
-  });
   toInput.addEventListener('input', () => {
     state.to = limit(toInput.value, MAX_TO);
     if (toInput.value !== state.to) toInput.value = state.to;
@@ -125,7 +109,11 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
     'wheel',
     (e) => {
       e.preventDefault();
-      state.placement = setZoom(state.placement, state.placement.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06));
+      // 電腦：滾輪縮放，Shift + 滾輪旋轉(手機用雙指)
+      const dir = (e.deltaY || e.deltaX) < 0 ? 1 : -1;
+      state.placement = e.shiftKey
+        ? setRotation(state.placement, state.placement.rotation + dir * (Math.PI / 90))
+        : setZoom(state.placement, state.placement.zoom * (dir > 0 ? 1.06 : 1 / 1.06));
       sync();
     },
     { passive: false },
@@ -142,7 +130,7 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
   change.addEventListener('click', () => cb.onChangePhoto());
 
   const notice = state.faceFound
-    ? el('p', { className: 'hint', text: '拖曳照片移動，雙指或滑桿可以縮放、旋轉' })
+    ? el('p', { className: 'hint', text: '在卡片上用手指調整：單指拖曳移動，雙指縮放、旋轉(電腦：滾輪縮放，Shift + 滾輪旋轉)' })
     : el('p', { testid: 'face-notice', className: 'notice', text: '找不到臉，請手動把臉移到框裡' });
 
   root.replaceChildren(
@@ -152,8 +140,6 @@ export function renderAdjustScreen(root: HTMLElement, state: AdjustState, scene:
       el('div', { className: 'panel' }, [
         el('h2', { text: '調整大頭' }),
         notice,
-        el('label', { className: 'slider' }, [el('span', { text: '縮放' }), zoom]),
-        el('label', { className: 'slider' }, [el('span', { text: '旋轉' }), rotate]),
         reset,
         el('h2', { text: '祝福文字' }),
         el('label', { className: 'field' }, [toInput, toCount]),

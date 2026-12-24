@@ -180,19 +180,24 @@ describe('調整(US2)', () => {
     await vi.waitFor(() => expect($('face-notice')).not.toBeNull());
   });
 
-  it('滑桿縮放與重設；重新調整時保留設定', async () => {
+  it('滾輪縮放、Shift+滾輪旋轉；重新調整時保留；重設回到自動結果', async () => {
     selectFile();
-    await vi.waitFor(() => expect($('zoom-slider')).not.toBeNull());
-    const zoom = $<HTMLInputElement>('zoom-slider')!;
-    expect(Number(zoom.value)).toBe(1);
-    zoom.value = '2';
-    zoom.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
+    const canvas = () => $('adjust-canvas')!;
+    expect(canvas().dataset.zoom).toBe('1.000');
+    expect($('zoom-slider')).toBeNull(); // 不再有滑桿
+    canvas().dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+    expect(Number(canvas().dataset.zoom)).toBeCloseTo(1.06);
+    const r0 = Number(canvas().dataset.rotation);
+    canvas().dispatchEvent(new WheelEvent('wheel', { deltaY: -100, shiftKey: true, cancelable: true }));
+    expect(Number(canvas().dataset.rotation)).toBeCloseTo(r0 + Math.PI / 90, 2);
     $('done-button')!.click();
     $('back-button')!.click();
-    expect(Number($<HTMLInputElement>('zoom-slider')!.value)).toBe(2);
+    expect(Number(canvas().dataset.zoom)).toBeCloseTo(1.06);
     $('reset-button')!.click();
-    expect(Number($<HTMLInputElement>('zoom-slider')!.value)).toBe(1);
+    expect(canvas().dataset.zoom).toBe('1.000');
   });
+
 });
 
 describe('祝福文字(US3)', () => {

@@ -73,8 +73,6 @@ h2 { font-size: 1.2rem; margin: 0.8rem 0 0.4rem; color: var(--gold); }
 .adjustable { touch-action: none; cursor: grab; }
 .adjustable:active { cursor: grabbing; }
 .panel { flex: 0 1 340px; max-width: 92vw; }
-.slider { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; }
-.slider input { flex: 1; accent-color: var(--gold); }
 .field { position: relative; display: block; margin: 0.5rem 0; }
 .text-input {
   width: 100%;
@@ -107,7 +105,7 @@ h2 { font-size: 1.2rem; margin: 0.8rem 0 0.4rem; color: var(--gold); }
 @media (max-width: 640px) {
   .adjust, .preview { flex-direction: column; align-items: center; padding-bottom: 6.5rem; }
   /* 畫布不佔滿螢幕：最多約一半高度，下面的設定與按鈕才看得到 */
-  .stage { height: min(52dvh, 52vh); width: auto; max-width: 92vw; }
+  .stage { height: min(66dvh, 66vh); width: auto; max-width: 94vw; }
   .panel { width: 100%; }
   .panel h2 { margin-top: 0.4rem; }
   .desktop-only { display: none; }
