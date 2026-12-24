@@ -1,0 +1,23 @@
+// 錄影格式選擇(FR-012、FR-013)
+
+export interface VideoFormat {
+  mimeType: string;
+  ext: 'mp4' | 'webm';
+}
+
+/** 依序嘗試；iPhone 的 LINE 能否播 WebM 不確定(推測不行),所以 MP4 優先 */
+const CANDIDATES: VideoFormat[] = [
+  { mimeType: 'video/mp4;codecs=avc1', ext: 'mp4' },
+  { mimeType: 'video/mp4', ext: 'mp4' },
+  { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
+  { mimeType: 'video/webm', ext: 'webm' },
+];
+
+/** isSupported 通常傳 MediaRecorder.isTypeSupported;都不支援回傳 null */
+export function pickMimeType(isSupported: (type: string) => boolean): VideoFormat | null {
+  return CANDIDATES.find((c) => isSupported(c.mimeType)) ?? null;
+}
+
+export function fileName(ext: string): string {
+  return `聖誕賀卡.${ext}`;
+}
