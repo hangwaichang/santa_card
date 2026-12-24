@@ -5,6 +5,7 @@ import { cardText } from '../domain/text';
 import { makeSnow } from '../domain/timeline';
 import type { FaceFinder, FaceResult } from '../services/face-detector';
 import { PhotoError } from '../services/image-loader';
+import type { MusicPlayer } from '../services/music';
 import type { RecordOptions, RecordResult } from '../services/recorder';
 import { renderAdjustScreen, type AdjustState } from './adjust-screen';
 import { renderPreviewScreen } from './preview-screen';
@@ -23,6 +24,8 @@ export interface AppDeps {
   inLineApp: boolean;
   /** 用外部瀏覽器開啟本頁的網址 */
   externalBrowserUrl: string;
+  /** 取得背景音樂播放器；第一次呼叫時建立(要在使用者點擊時呼叫，瀏覽器才允許播放) */
+  music?(): MusicPlayer | null;
 }
 
 export function mountApp(root: HTMLElement, deps: AppDeps): void {
@@ -90,6 +93,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): void {
         share: deps.share,
         inLineApp: deps.inLineApp,
         externalBrowserUrl: deps.externalBrowserUrl,
+        music: deps.music?.() ?? null, // 由「完成，下一步」的點擊同步呼叫到這裡，iPhone 才能出聲
       },
       { onBack: showAdjust, onChangePhoto: showStart },
     );

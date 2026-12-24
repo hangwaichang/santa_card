@@ -1,10 +1,12 @@
 import './ui/styles.css';
 import { MediaPipeFaceFinder } from './services/face-detector';
 import { loadPhoto } from './services/image-loader';
+import { createMusicPlayer, type MusicPlayer } from './services/music';
 import { downloadBlob, recordLoop } from './services/recorder';
 import { mountApp } from './ui/app';
 
 const finder = new MediaPipeFaceFinder();
+let music: MusicPlayer | null | undefined;
 finder.preload();
 
 mountApp(document.getElementById('app')!, {
@@ -17,6 +19,7 @@ mountApp(document.getElementById('app')!, {
   share: (file) => navigator.share({ files: [file], title: '聖誕賀卡' }),
   inLineApp: /\bLine\//i.test(navigator.userAgent),
   externalBrowserUrl: withParam(location.href, 'openExternalBrowser', '1'),
+  music: () => (music === undefined ? (music = createMusicPlayer()) : music),
 });
 
 /** LINE 內建瀏覽器看到網址帶 openExternalBrowser=1 時，會改用手機預設瀏覽器開啟 */

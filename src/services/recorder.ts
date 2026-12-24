@@ -8,6 +8,10 @@ export interface RecordOptions {
   durationMs: number;
   format: VideoFormat;
   onProgress?(ms: number): void;
+  /** 背景音樂的音訊串流(可省略) */
+  audio?: MediaStream;
+  /** 開始錄的那一刻呼叫(讓音樂從第 0 拍開始) */
+  onStart?(): void;
 }
 
 export interface RecordResult {
@@ -18,8 +22,9 @@ export interface RecordResult {
 
 export function recordLoop(o: RecordOptions): Promise<RecordResult> {
   return new Promise((resolve, reject) => {
-    const stream = o.canvas.captureStream(30);
-    const rec = new MediaRecorder(stream, { mimeType: o.format.mimeType, videoBitsPerSecond: 5_000_000 });
+    const video = o.canvas.captureStream(30);
+    const stream = new MediaStream([...video.getVideoTracks(), ...(o.audio?.getAudioTracks() ?? [])]);
+    const rec = new MediaRecorder(stream, { mimeType: o.format.mimeType, videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 128_000 });
     const chunks: Blob[] = [];
     let interrupted = false;
     const onHidden = () => {
@@ -32,11 +37,12 @@ export function recordLoop(o: RecordOptions): Promise<RecordResult> {
     rec.onerror = () => reject(new Error('錄影失敗'));
     rec.onstop = () => {
       document.removeEventListener('visibilitychange', onHidden);
-      stream.getTracks().forEach((t) => t.stop());
+      video.getTracks().forEach((t) => t.stop()); // 音樂的音軌不停，預覽還要用
       resolve({ blob: new Blob(chunks, { type: o.format.mimeType.split(';')[0] }), interrupted });
     };
     o.draw(0);
     rec.start(250);
+    o.onStart?.();
     const start = performance.now();
     const tick = () => {
       const t = performance.now() - start;

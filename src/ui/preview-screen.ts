@@ -3,6 +3,7 @@
 // 做好後手機用系統分享選單「儲存影片」存到相簿，電腦直接下載。
 import { fileName, type VideoFormat } from '../domain/recording';
 import { CANVAS_H, CANVAS_W, LOOP_MS, frameState } from '../domain/timeline';
+import type { MusicPlayer } from '../services/music';
 import type { RecordOptions, RecordResult } from '../services/recorder';
 import { el } from './dom';
 import { renderFrame, totalChars, type Scene } from './render';
@@ -17,6 +18,8 @@ export interface PreviewDeps {
   /** 是否在 LINE 內建瀏覽器 */
   inLineApp: boolean;
   externalBrowserUrl: string;
+  /** 背景音樂(不支援 Web Audio 時為 null) */
+  music: MusicPlayer | null;
 }
 
 export interface PreviewCallbacks {
@@ -47,6 +50,7 @@ export function renderPreviewScreen(root: HTMLElement, scene: Scene, deps: Previ
     if (looping || disposed) return;
     looping = true;
     start = performance.now();
+    deps.music?.restart(); // 音樂和動畫一起從頭開始
     raf(loop);
   };
 
@@ -101,6 +105,8 @@ export function renderPreviewScreen(root: HTMLElement, scene: Scene, deps: Previ
         draw: drawAt,
         durationMs: LOOP_MS,
         format: deps.format,
+        audio: deps.music?.stream,
+        onStart: () => deps.music?.restart(),
         onProgress: (ms) => {
           if (!disposed) status.textContent = `影片製作中… ${Math.min(secs, Math.floor(ms / 1000))} / ${secs} 秒`;
         },
@@ -140,6 +146,14 @@ export function renderPreviewScreen(root: HTMLElement, scene: Scene, deps: Previ
     if (file) deps.download(file, file.name);
   });
   redo.addEventListener('click', () => void make());
+  const sound = el('button', { testid: 'sound-button', className: 'btn', type: 'button' });
+  const syncSound = () => (sound.textContent = deps.music?.muted ? '🔇 音樂關(影片仍有音樂)' : '🔊 音樂開');
+  sound.hidden = !deps.music;
+  sound.addEventListener('click', () => {
+    deps.music?.setMuted(!deps.music.muted);
+    syncSound();
+  });
+  syncSound();
   back.addEventListener('click', () => cb.onBack());
   change.addEventListener('click', () => cb.onChangePhoto());
 
@@ -162,7 +176,7 @@ export function renderPreviewScreen(root: HTMLElement, scene: Scene, deps: Previ
         status,
         ...lineTip,
         ...(deps.format ? [] : [el('p', { testid: 'format-hint', className: 'notice', text: '這個瀏覽器不支援錄影，改存圖片；建議用最新版 Chrome 或 Safari' })]),
-        el('div', { className: 'actions' }, [download, redo, back, change]),
+        el('div', { className: 'actions' }, [sound, download, redo, back, change]),
       ]),
       el('div', { className: 'bottom-bar' }, [save]),
     ]),
@@ -172,5 +186,6 @@ export function renderPreviewScreen(root: HTMLElement, scene: Scene, deps: Previ
   return () => {
     disposed = true;
     looping = false;
+    deps.music?.stop();
   };
 }

@@ -142,6 +142,39 @@ describe('做出賀卡並下載(US1)', () => {
     expect($('line-tip')).not.toBeNull();
   });
 
+  it('背景音樂：錄影帶入音訊、錄影開始時音樂從頭、可切換靜音(FR-014)', async () => {
+    const audio = { getAudioTracks: () => [] } as unknown as MediaStream;
+    const music = { muted: false, restart: vi.fn(), stop: vi.fn(), setMuted(m: boolean) { this.muted = m; }, stream: audio };
+    let onStartCalled = false;
+    deps.record = vi.fn(async (o) => {
+      expect(o.audio).toBe(audio);
+      o.onStart?.();
+      onStartCalled = true;
+      return { blob: new Blob(['v'], { type: 'video/mp4' }), interrupted: false };
+    });
+    document.body.innerHTML = '<div id="app"></div>';
+    mountApp(document.getElementById('app')!, { ...deps, music: () => music });
+    selectFile();
+    await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
+    $('done-button')!.click();
+    await vi.waitFor(() => expect($<HTMLButtonElement>('save-button')!.disabled).toBe(false));
+    expect(onStartCalled).toBe(true);
+    expect(music.restart).toHaveBeenCalled();
+    expect($('sound-button')?.textContent).toContain('音樂開');
+    $('sound-button')!.click();
+    expect(music.muted).toBe(true);
+    expect($('sound-button')?.textContent).toContain('影片仍有音樂');
+    $('back-button')!.click();
+    expect(music.stop).toHaveBeenCalled(); // 離開預覽就停
+  });
+
+  it('不支援 Web Audio 時不顯示音樂按鈕', async () => {
+    selectFile();
+    await vi.waitFor(() => expect($('adjust-canvas')).not.toBeNull());
+    $('done-button')!.click();
+    expect($('sound-button')!.hidden).toBe(true);
+  });
+
   it('不在 LINE 時不顯示提示', () => {
     expect($('line-banner')).toBeNull();
   });
